@@ -1,9 +1,9 @@
 # Tool reference
 
-All 44 tools: 29 read, 15 write.
+All 50 tools: 30 read, 20 write.
 With `AUDIOBOOKSHELF_READ_ONLY=true` the write tools are not registered at all.
 
-All 44 are registered unless you say otherwise. `AUDIOBOOKSHELF_ALLOW_TOOLS`
+All 50 are registered unless you say otherwise. `AUDIOBOOKSHELF_ALLOW_TOOLS`
 and `AUDIOBOOKSHELF_DENY_TOOLS` narrow the list to the ones you want, and
 `AUDIOBOOKSHELF_ALLOW_TOOLS=essential` selects the 8 marked **essential**
 below — see [choosing the tools that load](/guide/configuration#choosing-the-tools-that-load).
@@ -359,6 +359,18 @@ Fetches one playlist with its entries, in order.
 | `playlist_id` | string | yes | Playlist id, as returned by list_playlists |
 | `detail` | `"compact"` \| `"full"` | no | "compact" (default) returns a projection with the fields that matter for browsing; "full" returns the raw Audiobookshelf object including audio files, tracks and chapters, which is very large. |
 
+### `search_books`
+
+**Search external book providers** — read-only
+
+Searches external metadata providers (such as Audible, Google Books, OpenLibrary, iTunes) through Audiobookshelf. Useful for finding verified metadata, ASINs/ISBNs, publication years and cover art URLs.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `title` | string | yes | Book title to search for |
+| `author` | string | no | Optional author name to narrow the search |
+| `provider` | string | no | Metadata provider (e.g. audible, google, openlibrary, itunes), default audible |
+
 ## Write tools
 
 ### `set_media_progress`
@@ -543,4 +555,76 @@ Deletes a playlist. The media stays in the library. Asks a person first; where t
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `playlist_id` | string | yes | Playlist id, as returned by list_playlists |
+| `confirm_token` | string | no | Token from the first call of this tool |
+
+### `scan_library`
+
+**Scan library** — write
+
+Triggers a background library scan to index new, moved or removed files on disk.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `library_id` | string | yes | Library id, as returned by list_libraries |
+| `force` | boolean | no | Force a full rescan even if files appear unchanged, default false |
+
+### `update_item_media`
+
+**Update item media metadata** — write, destructive
+
+Updates metadata fields (title, subtitle, authors, narrators, series, genres, published year, publisher, description, ISBN, ASIN, language, explicit/abridged flags) and/or tags on a library item. Only the fields you pass are modified; omitted fields are left untouched.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `library_item_id` | string | yes | Library item id, as returned by list_library_items or search_library |
+| `title` | string | no | Book or podcast title |
+| `subtitle` | string | no | Subtitle |
+| `authors` | string[] | no | Author names (replaces existing authors) |
+| `narrators` | string[] | no | Narrator names (replaces existing narrators) |
+| `series` | object[] | no | Series memberships (replaces existing series) |
+| `genres` | string[] | no | Genres (replaces existing genres) |
+| `tags` | string[] | no | User tags (replaces existing tags) |
+| `published_year` | string | no | Publication year (e.g. "1965") |
+| `publisher` | string | no | Publisher name |
+| `description` | string | no | Book or podcast description |
+| `isbn` | string | no | ISBN |
+| `asin` | string | no | Audible ASIN |
+| `language` | string | no | Language |
+| `explicit` | boolean | no | Explicit content flag |
+| `abridged` | boolean | no | Abridged flag |
+
+### `update_item_cover`
+
+**Update item cover** — write, destructive
+
+Downloads a cover image from an HTTP/HTTPS URL and assigns it to the library item, replacing any existing cover.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `library_item_id` | string | yes | Library item id, as returned by list_library_items or search_library |
+| `url` | string | yes | HTTP/HTTPS URL of the cover image |
+
+### `match_library_item`
+
+**Match library item** — write, destructive
+
+Automatically matches a library item against an external metadata provider (such as Audible or Google Books) and updates its metadata and cover.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `library_item_id` | string | yes | Library item id, as returned by list_library_items or search_library |
+| `provider` | string | no | Metadata provider (e.g. audible, google, openlibrary), default audible |
+| `title` | string | no | Override title for matching |
+| `author` | string | no | Override author for matching |
+| `override_defaults` | boolean | no | Overwrite existing non-empty metadata fields, default false |
+
+### `delete_library_item` 👤
+
+**Delete library item** — write, destructive
+
+Deletes a library item record from the Audiobookshelf database (files on disk are not deleted). Asks a person first; where the client cannot show a dialog, call once to receive a token and again with it. Requires an Audiobookshelf account with delete permission.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `library_item_id` | string | yes | Library item id, as returned by list_library_items or search_library |
 | `confirm_token` | string | no | Token from the first call of this tool |

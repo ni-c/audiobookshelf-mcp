@@ -19,8 +19,14 @@ import {
 import { AudiobookshelfApi } from './api.js';
 import type { Config } from './config.js';
 import { ConfirmationStore, createApproval } from 'mcp-approval';
-import { registerItemReadTools } from './tools/items.js';
-import { registerLibraryReadTools } from './tools/libraries.js';
+import {
+  registerItemReadTools,
+  registerItemWriteTools,
+} from './tools/items.js';
+import {
+  registerLibraryReadTools,
+  registerLibraryWriteTools,
+} from './tools/libraries.js';
 import { registerMeReadTools } from './tools/me.js';
 
 const INSTRUCTIONS = `Reads and searches one Audiobookshelf library server.
@@ -127,6 +133,8 @@ export function createServer(config: Config): McpServer {
     const registered = (name: string): boolean =>
       !filter.active || filter.selected.has(name);
 
+    registerLibraryWriteTools(server, api);
+    registerItemWriteTools(server, api, confirmations, approval);
     registerProgressWriteTools(server, api, confirmations, approval);
     registerBookmarkWriteTools(server, api, confirmations, approval);
     registerCollectionWriteTools(server, api, confirmations, approval);

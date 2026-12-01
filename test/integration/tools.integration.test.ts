@@ -141,6 +141,19 @@ describe('what the scanner made of the files', () => {
     });
     expect(found).toContain('Compiler');
   });
+
+  it('triggers a library scan and updates item metadata', async () => {
+    const scan = await asking.call('scan_library', {
+      library_id: sandbox.libraryId,
+    });
+    expect(scan).toContain('scan_started');
+
+    const updated = await asking.call('update_item_media', {
+      library_item_id: itemId,
+      genres: ['Integration'],
+    });
+    expect(updated).toContain('Integration');
+  });
 });
 
 describe('progress, and the statistics that follow from it', () => {
@@ -343,6 +356,9 @@ describe('cleaning up', () => {
     await asking.call('delete_media_progress', {
       media_progress_id: progressId,
     });
+    await asking.call('delete_library_item', {
+      library_item_id: secondItemId,
+    });
   });
 });
 
@@ -371,6 +387,16 @@ it('exercises every tool in the catalogue', () => {
       'library is author/title, which is the ordinary shape; adding a series ' +
       'folder would test the fixture rather than the tool. `list_series` *is* ' +
       'exercised, on the empty case.',
+    search_books:
+      'queries external metadata providers (Audible, Google Books, OpenLibrary, ' +
+      'iTunes) over the internet — pointing the suite at third-party APIs ' +
+      'would make every run depend on external availability.',
+    update_item_cover:
+      'downloads a cover image from an external HTTP/HTTPS URL over the ' +
+      'internet — see search_books above.',
+    match_library_item:
+      'queries external metadata providers (Audible, Google Books, ' +
+      'OpenLibrary) over the internet — see search_books above.',
   };
   const report = toolCoverage({ called }, ALL_TOOLS, skipped);
   console.log(

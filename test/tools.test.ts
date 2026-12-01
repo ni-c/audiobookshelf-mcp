@@ -1168,3 +1168,167 @@ describe('list_bookmarks', () => {
     expect(bookmarkCall.url).not.toContain('li_1');
   });
 });
+
+describe('library and item management tools', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('searches external book providers', async () => {
+    const spy = mockFetch([{ title: 'Dune', author: 'Frank Herbert' }]);
+    const result = payload(
+      await (
+        await connect()
+      ).callTool({
+        name: 'search_books',
+        arguments: {
+          title: 'Dune',
+          author: 'Frank Herbert',
+          provider: 'google',
+        },
+      })
+    ) as { numResults: number; results: { title: string }[] };
+    expect(result.numResults).toBe(1);
+    expect(result.results[0]!.title).toBe('Dune');
+    const url = new URL(callsOf(spy)[0]!.url);
+    expect(url.pathname).toBe('/api/search/books');
+    expect(url.searchParams.get('title')).toBe('Dune');
+    expect(url.searchParams.get('author')).toBe('Frank Herbert');
+    expect(url.searchParams.get('provider')).toBe('google');
+  });
+
+  it('triggers a library scan', async () => {
+    const spy = mockFetch('OK');
+    const result = await (
+      await connect()
+    ).callTool({
+      name: 'scan_library',
+      arguments: { library_id: 'lib_1', force: true },
+    });
+    expect(result.isError).toBeFalsy();
+    const call = callsOf(spy)[0]!;
+    expect(call.method).toBe('POST');
+    expect(new URL(call.url).pathname).toBe('/api/libraries/lib_1/scan');
+    expect(new URL(call.url).searchParams.get('force')).toBe('1');
+  });
+
+  it('updates item media metadata and tags', async () => {
+    const spy = mockFetch({
+      updated: true,
+      libraryItem: {
+        id: 'li_1',
+        mediaType: 'book',
+        media: { metadata: { title: 'Dune' } },
+      },
+    });
+    const result = await (
+      await connect()
+    ).callTool({
+      name: 'update_item_media',
+      arguments: {
+        library_item_id: 'li_1',
+        title: 'Dune',
+        authors: ['Frank Herbert'],
+        series: [{ name: 'Dune', sequence: '1' }],
+        published_year: '1965',
+        tags: ['sci-fi'],
+      },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(callsOf(spy)[0]).toMatchObject({
+      method: 'PATCH',
+      body: {
+        metadata: {
+          title: 'Dune',
+          authors: ['Frank Herbert'],
+          series: [{ name: 'Dune', sequence: '1' }],
+          publishedYear: '1965',
+        },
+        tags: ['sci-fi'],
+      },
+    });
+  });
+
+  it('rejects empty update_item_media calls', async () => {
+    const spy = mockFetch();
+    const result = await (
+      await connect()
+    ).callTool({
+      name: 'update_item_media',
+      arguments: { library_item_id: 'li_1' },
+    });
+    expect(result.isError).toBe(true);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('validates and assigns item cover URL', async () => {
+    const spy = mockFetch({ success: true, cover: '/covers/li_1.jpg' });
+    const client = await connect();
+
+    const bad = await client.callTool({
+      name: 'update_item_cover',
+      arguments: { library_item_id: 'li_1', url: 'file:///etc/passwd' },
+    });
+    expect(bad.isError).toBe(true);
+    expect(spy).not.toHaveBeenCalled();
+
+    const good = await client.callTool({
+      name: 'update_item_cover',
+      arguments: {
+        library_item_id: 'li_1',
+        url: 'https://example.com/cover.jpg',
+      },
+    });
+    expect(good.isError).toBeFalsy();
+    expect(callsOf(spy)[0]).toMatchObject({
+      method: 'POST',
+      body: { url: 'https://example.com/cover.jpg' },
+    });
+  });
+
+  it('matches a library item against a provider', async () => {
+    const spy = mockFetch({ updated: true });
+    const result = await (
+      await connect()
+    ).callTool({
+      name: 'match_library_item',
+      arguments: {
+        library_item_id: 'li_1',
+        provider: 'audible',
+        title: 'Dune',
+        override_defaults: true,
+      },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(callsOf(spy)[0]).toMatchObject({
+      method: 'POST',
+      body: {
+        provider: 'audible',
+        title: 'Dune',
+        overrideDefaults: true,
+      },
+    });
+  });
+
+  it('deletes a library item only after approval', async () => {
+    const spy = mockFetch('OK');
+    const declined = await (
+      await connect({}, 'decline')
+    ).callTool({
+      name: 'delete_library_item',
+      arguments: { library_item_id: 'li_1' },
+    });
+    expect(declined.isError).toBe(true);
+    expect(spy).not.toHaveBeenCalled();
+
+    const accepted = await (
+      await connect({}, 'accept')
+    ).callTool({
+      name: 'delete_library_item',
+      arguments: { library_item_id: 'li_1' },
+    });
+    expect(accepted.isError).toBeFalsy();
+    expect(callsOf(spy)[0]!.method).toBe('DELETE');
+    expect(new URL(callsOf(spy)[0]!.url).pathname).toBe('/api/items/li_1');
+  });
+});

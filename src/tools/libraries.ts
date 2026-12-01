@@ -585,3 +585,48 @@ export function registerLibraryReadTools(
     async () => run(async () => jsonResult(await api.get('/status')))
   );
 }
+
+export function registerLibraryWriteTools(
+  server: McpServer,
+  api: AudiobookshelfApi
+): void {
+  server.registerTool(
+    'scan_library',
+    {
+      title: 'Scan library',
+      description:
+        'Triggers a background library scan to index new, moved or removed ' +
+        'files on disk.',
+      inputSchema: z.object({
+        library_id: libraryIdParam,
+        force: z
+          .boolean()
+          .optional()
+          .describe(
+            'Force a full rescan even if files appear unchanged, default false'
+          ),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      outputSchema: plain({
+        libraryId: z.string(),
+        status: z.string(),
+      }),
+    },
+    async ({ library_id, force }) =>
+      run(async () => {
+        const safeId = assertPathSegment(library_id, 'library_id');
+        await api.post(
+          `/api/libraries/${safeId}/scan` +
+            query({ force: force === true ? 1 : undefined }),
+          undefined,
+          { text: true }
+        );
+        return jsonResult({ libraryId: safeId, status: 'scan_started' });
+      })
+  );
+}

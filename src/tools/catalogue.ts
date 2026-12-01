@@ -44,6 +44,7 @@ export const READ_TOOLS = [
   'list_recent_episodes',
   'list_series',
   'list_tags',
+  'search_books',
   'search_library',
 ] as const;
 
@@ -56,13 +57,18 @@ export const WRITE_TOOLS = [
   'create_playlist',
   'delete_bookmark',
   'delete_collection',
+  'delete_library_item',
   'delete_media_progress',
   'delete_playlist',
+  'match_library_item',
   'remove_books_from_collection',
   'remove_items_from_playlist',
+  'scan_library',
   'set_media_progress',
   'update_bookmark',
   'update_collection',
+  'update_item_cover',
+  'update_item_media',
   'update_playlist',
 ] as const;
 

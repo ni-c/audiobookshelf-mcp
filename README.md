@@ -21,12 +21,12 @@ podcast server.
 
 Lets MCP clients like Claude Code, Claude Desktop or Codex browse your libraries,
 answer questions about what you own and what you have listened to, and — unless you
-switch it off — keep your listening progress, bookmarks, collections and playlists up
-to date: 44 tools, 29 read and 15 write.
+switch it off — keep your listening progress, bookmarks, collections, playlists,
+and library/item metadata up to date: 50 tools, 30 read and 20 write.
 
-Forty-four tools is the ceiling, not the floor: `AUDIOBOOKSHELF_ALLOW_TOOLS=essential`
+Fifty tools is the ceiling, not the floor: `AUDIOBOOKSHELF_ALLOW_TOOLS=essential`
 registers a curated eight instead, and a model picks the right tool far more
-reliably from eight than from forty-four — see
+reliably from eight than from fifty — see
 [choosing which tools load](#choosing-which-tools-load).
 
 <!-- <picture> is resolved against the colour scheme of the page showing it, so GitHub
@@ -36,7 +36,7 @@ reliably from eight than from forty-four — see
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://audiobookshelf-mcp.ni-c.de/architecture-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://audiobookshelf-mcp.ni-c.de/architecture-light.svg">
-  <img src="https://audiobookshelf-mcp.ni-c.de/architecture.svg" alt="An MCP client talks to audiobookshelf-mcp over stdio; the server exposes 29 read and 15 write tools, compacts every response, and calls the Audiobookshelf REST API over HTTPS with a bearer API key" width="800">
+  <img src="https://audiobookshelf-mcp.ni-c.de/architecture.svg" alt="An MCP client talks to audiobookshelf-mcp over stdio; the server exposes 30 read and 20 write tools, compacts every response, and calls the Audiobookshelf REST API over HTTPS with a bearer API key" width="800">
 </picture>
 
 <img src="https://audiobookshelf-mcp.ni-c.de/demo.gif" alt="Terminal recording: the server reports 44 tools, lists library items as a compact projection, and answers the first delete_collection call with a single-use confirmation token instead of deleting anything" width="800">
@@ -48,11 +48,11 @@ carries every audio file, track and chapter with full ffprobe metadata. The medi
 tools answer with a compact shape instead, and `detail="full"` is there for when
 the raw object really is what you want.
 
-**Twenty-nine of the forty-four tools only read.** `AUDIOBOOKSHELF_READ_ONLY=true`
+**Thirty of the fifty tools only read.** `AUDIOBOOKSHELF_READ_ONLY=true`
 registers those and nothing else, so a write tool is absent from `tools/list`
 rather than refused when it is called.
 
-**The six tools that take something out ask a person first**, through MCP
+**The tools that delete or reorder ask a person first**, through MCP
 elicitation — a dialog the model cannot answer on its behalf, falling back to a
 single-use token bound to the exact targets where the client cannot show one.
 
@@ -76,7 +76,7 @@ once, at creation.
 | ----------------------------- | -------- | --------------------------------------------------------------------------------------- |
 | `AUDIOBOOKSHELF_URL`          | yes      | Base URL of the instance, e.g. `https://abs.example.com`. Must not contain credentials. |
 | `AUDIOBOOKSHELF_API_KEY`      | yes      | API key, sent as `Authorization: Bearer …`                                              |
-| `AUDIOBOOKSHELF_READ_ONLY`    | no       | `true` registers only the 29 read tools                                                 |
+| `AUDIOBOOKSHELF_READ_ONLY`    | no       | `true` registers only the 30 read tools                                                 |
 | `AUDIOBOOKSHELF_INSECURE_TLS` | no       | `true` accepts self-signed certificates — scoped to this connection, not process-wide   |
 | `AUDIOBOOKSHELF_ALLOW_TOOLS`  | no       | Comma-separated tool names, `list_*` prefixes, or `essential` for a curated preset      |
 | `AUDIOBOOKSHELF_DENY_TOOLS`   | no       | Same syntax; removed from whatever `AUDIOBOOKSHELF_ALLOW_TOOLS` left                    |
@@ -230,6 +230,7 @@ rewritten as `{result: …}`, so it would otherwise answer in two shapes.
 | `get_library_filter_data`             | The filterable values of a library: authors, genres, tags, series, narrators, languages, publishers |
 | `list_library_items`                  | Items of a library, paginated, sortable, filterable                                                 |
 | `search_library`                      | Full-text search across books, podcasts, series, authors, narrators and tags                        |
+| `search_books`                        | Search external metadata providers (Audible, Google Books, OpenLibrary, iTunes) via Audiobookshelf  |
 | `get_personalized_shelves`            | The home screen shelves: Continue Listening, Recently Added, …                                      |
 | `list_series` / `get_series`          | Series with book count and total duration                                                           |
 | `list_authors` / `get_author`         | Authors, optionally with their items                                                                |
@@ -251,15 +252,20 @@ rewritten as `{result: …}`, so it would otherwise answer in two shapes.
 
 ### Writing
 
-| Tool                                                               | What it does                                                            |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `set_media_progress`                                               | Set position, mark finished or unfinished, hide from Continue Listening |
-| `delete_media_progress` 👤                                         | Delete a progress record — the listening history of that item           |
-| `create_bookmark` / `update_bookmark` / `delete_bookmark` 👤       | Named positions in a book                                               |
-| `create_collection` / `update_collection` / `delete_collection` 👤 | Collections                                                             |
-| `add_books_to_collection` / `remove_books_from_collection` 👤      | Collection membership                                                   |
-| `create_playlist` / `update_playlist` / `delete_playlist` 👤       | Playlists                                                               |
-| `add_items_to_playlist` / `remove_items_from_playlist` 👤          | Playlist membership                                                     |
+| Tool                                                               | What it does                                                             |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `set_media_progress`                                               | Set position, mark finished or unfinished, hide from Continue Listening  |
+| `delete_media_progress` 👤                                         | Delete a progress record — the listening history of that item            |
+| `create_bookmark` / `update_bookmark` / `delete_bookmark` 👤       | Named positions in a book                                                |
+| `create_collection` / `update_collection` / `delete_collection` 👤 | Collections                                                              |
+| `add_books_to_collection` / `remove_books_from_collection` 👤      | Collection membership                                                    |
+| `create_playlist` / `update_playlist` / `delete_playlist` 👤       | Playlists                                                                |
+| `add_items_to_playlist` / `remove_items_from_playlist` 👤          | Playlist membership                                                      |
+| `scan_library`                                                     | Trigger a background library rescan                                      |
+| `update_item_media`                                                | Update book/podcast metadata fields and tags                             |
+| `update_item_cover`                                                | Download and assign cover art from an HTTP/HTTPS URL                     |
+| `match_library_item`                                               | Auto-match an item against an external metadata provider                 |
+| `delete_library_item` 👤                                           | Delete a library item record from the database (files on disk untouched) |
 
 👤 asks a person through MCP elicitation · falls back to a two-call
 `confirm_token` where the client cannot show a dialog.
@@ -310,11 +316,11 @@ filter_group="issues"    (standalone, no value)
 belongs in a real client. `set_media_progress` covers "mark this finished" and
 "jump me to chapter 12"; your phone does the playing.
 
-**No administration, even with an admin key.** There is no tool for user
-management, server settings, backups, cache purging, filesystem browsing, library
-or item deletion, metadata rewriting or file uploads. Those endpoints exist in
-Audiobookshelf; they are simply not wired up here, because the blast radius of a
-confused or manipulated model is bounded by the tool list.
+**No server administration.** There is no tool for user management, server
+settings, backups, cache purging, filesystem browsing, library deletion, or local
+file uploads. Those endpoints exist in Audiobookshelf; they are simply not wired
+up here, because the blast radius of a confused or manipulated model is bounded by
+the tool list.
 
 ## Safety
 
@@ -356,8 +362,8 @@ confused or manipulated model is bounded by the tool list.
 - **Progress updates send whitelisted fields only.** The Audiobookshelf endpoint
   applies its payload to the progress record wholesale.
 - **What this server cannot do**, by design: no user management, no server
-  settings, no backups, no cache purging, no filesystem browsing, no library or
-  item deletion, no metadata rewriting, no file uploads.
+  settings, no backups, no cache purging, no filesystem browsing, no library
+  deletion, no local file uploads.
 
 One caveat that comes from Audiobookshelf itself: removing the _last_ entry from a
 playlist deletes the playlist. `remove_items_from_playlist` says so in its result

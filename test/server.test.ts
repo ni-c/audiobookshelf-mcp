@@ -233,6 +233,7 @@ describe('server', () => {
     expect(plainTools).toEqual(
       [
         'delete_collection',
+        'delete_library_item',
         'delete_media_progress',
         'delete_playlist',
         'delete_bookmark',
@@ -240,6 +241,7 @@ describe('server', () => {
         'get_media_progress',
         'get_server_status',
         'list_libraries',
+        'scan_library',
       ].toSorted()
     );
   });
@@ -279,17 +281,22 @@ describe('server', () => {
       'create_bookmark',
       'add_books_to_collection',
       'add_items_to_playlist',
+      'scan_library',
       'set_media_progress',
     ]) {
       expect(byName.get(additive)?.destructiveHint, additive).toBe(false);
     }
     for (const destructive of [
       'update_collection',
+      'update_item_cover',
+      'update_item_media',
       'update_playlist',
       'update_bookmark',
+      'match_library_item',
       'remove_books_from_collection',
       'remove_items_from_playlist',
       'delete_collection',
+      'delete_library_item',
       'delete_playlist',
       'delete_bookmark',
       'delete_media_progress',
@@ -317,6 +324,7 @@ describe('server', () => {
     expect(guarded).toEqual([
       'delete_bookmark',
       'delete_collection',
+      'delete_library_item',
       'delete_media_progress',
       'delete_playlist',
       'remove_books_from_collection',

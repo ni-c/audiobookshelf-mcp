@@ -1,6 +1,8 @@
 import { z } from 'zod';
-import { marked, record } from '../output-schema.js';
+import { marked, plain, record } from '../output-schema.js';
 import type { McpServer } from '@modelcontextprotocol/server';
+import { setResourceKey } from 'mcp-approval';
+import type { Approver, ConfirmationStore } from 'mcp-approval';
 import {
   asRecord,
   compactLibraryItem,
@@ -13,12 +15,19 @@ import { quoted } from '../clean.js';
 
 import { assertPathSegment, query, type AudiobookshelfApi } from '../api.js';
 import { READ_ONLY } from './annotations.js';
-import { errorResult, run, untrustedJsonResult } from '../result.js';
 import {
+  errorResult,
+  jsonResult,
+  run,
+  untrustedJsonResult,
+} from '../result.js';
+import {
+  confirmTokenParam,
   detailParam,
   idParam,
   libraryItemIdParam,
   limitParam,
+  MAX_QUERY_LENGTH,
   pageParam,
 } from '../schema.js';
 
@@ -185,6 +194,368 @@ export function registerItemReadTools(
                       };
                 }),
         });
+      })
+  );
+
+  server.registerTool(
+    'search_books',
+    {
+      title: 'Search external book providers',
+      description:
+        'Searches external metadata providers (such as Audible, Google Books, ' +
+        'OpenLibrary, iTunes) through Audiobookshelf. Useful for finding ' +
+        'verified metadata, ASINs/ISBNs, publication years and cover art URLs.',
+      inputSchema: z.object({
+        title: z
+          .string()
+          .min(1)
+          .max(MAX_QUERY_LENGTH)
+          .describe('Book title to search for'),
+        author: z
+          .string()
+          .min(1)
+          .max(MAX_QUERY_LENGTH)
+          .optional()
+          .describe('Optional author name to narrow the search'),
+        provider: z
+          .string()
+          .min(1)
+          .max(64)
+          .optional()
+          .describe(
+            'Metadata provider (e.g. audible, google, openlibrary, itunes), default audible'
+          ),
+      }),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      outputSchema: marked({
+        numResults: z.number().int(),
+        results: z.array(record),
+      }),
+    },
+    async ({ title, author, provider }) =>
+      run(async () => {
+        const data = await api.get(
+          '/api/search/books' +
+            query({
+              title,
+              author,
+              provider: provider ?? 'audible',
+            })
+        );
+        const results = objectsOf(data);
+        return untrustedJsonResult({
+          numResults: results.length,
+          results,
+        });
+      })
+  );
+}
+
+export function registerItemWriteTools(
+  server: McpServer,
+  api: AudiobookshelfApi,
+  confirmations: ConfirmationStore,
+  approval: Approver
+): void {
+  server.registerTool(
+    'update_item_media',
+    {
+      title: 'Update item media metadata',
+      description:
+        'Updates metadata fields (title, subtitle, authors, narrators, ' +
+        'series, genres, published year, publisher, description, ISBN, ASIN, ' +
+        'language, explicit/abridged flags) and/or tags on a library item. ' +
+        'Only the fields you pass are modified; omitted fields are left untouched.',
+      inputSchema: z.object({
+        library_item_id: libraryItemIdParam,
+        title: z
+          .string()
+          .min(1)
+          .max(500)
+          .optional()
+          .describe('Book or podcast title'),
+        subtitle: z.string().max(500).optional().describe('Subtitle'),
+        authors: z
+          .array(z.string().min(1).max(200))
+          .min(1)
+          .max(50)
+          .optional()
+          .describe('Author names (replaces existing authors)'),
+        narrators: z
+          .array(z.string().min(1).max(200))
+          .max(50)
+          .optional()
+          .describe('Narrator names (replaces existing narrators)'),
+        series: z
+          .array(
+            z.object({
+              name: z.string().min(1).max(255).describe('Series name'),
+              sequence: z
+                .string()
+                .max(50)
+                .optional()
+                .describe('Book number in the series (e.g. "1", "2.5")'),
+            })
+          )
+          .max(20)
+          .optional()
+          .describe('Series memberships (replaces existing series)'),
+        genres: z
+          .array(z.string().min(1).max(100))
+          .max(50)
+          .optional()
+          .describe('Genres (replaces existing genres)'),
+        tags: z
+          .array(z.string().min(1).max(100))
+          .max(50)
+          .optional()
+          .describe('User tags (replaces existing tags)'),
+        published_year: z
+          .string()
+          .max(32)
+          .optional()
+          .describe('Publication year (e.g. "1965")'),
+        publisher: z.string().max(255).optional().describe('Publisher name'),
+        description: z
+          .string()
+          .max(20000)
+          .optional()
+          .describe('Book or podcast description'),
+        isbn: z.string().max(32).optional().describe('ISBN'),
+        asin: z.string().max(32).optional().describe('Audible ASIN'),
+        language: z.string().max(64).optional().describe('Language'),
+        explicit: z.boolean().optional().describe('Explicit content flag'),
+        abridged: z.boolean().optional().describe('Abridged flag'),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      outputSchema: marked(),
+    },
+    async ({
+      library_item_id,
+      title,
+      subtitle,
+      authors,
+      narrators,
+      series,
+      genres,
+      tags,
+      published_year,
+      publisher,
+      description,
+      isbn,
+      asin,
+      language,
+      explicit,
+      abridged,
+    }) =>
+      run(async () => {
+        const metadata: Record<string, unknown> = {
+          ...(title !== undefined ? { title } : {}),
+          ...(subtitle !== undefined ? { subtitle } : {}),
+          ...(authors !== undefined ? { authors } : {}),
+          ...(narrators !== undefined ? { narrators } : {}),
+          ...(series !== undefined
+            ? {
+                series: series.map((s) => ({
+                  name: s.name,
+                  sequence: s.sequence ?? '',
+                })),
+              }
+            : {}),
+          ...(genres !== undefined ? { genres } : {}),
+          ...(published_year !== undefined
+            ? { publishedYear: published_year }
+            : {}),
+          ...(publisher !== undefined ? { publisher } : {}),
+          ...(description !== undefined ? { description } : {}),
+          ...(isbn !== undefined ? { isbn } : {}),
+          ...(asin !== undefined ? { asin } : {}),
+          ...(language !== undefined ? { language } : {}),
+          ...(explicit !== undefined ? { explicit } : {}),
+          ...(abridged !== undefined ? { abridged } : {}),
+        };
+
+        if (Object.keys(metadata).length === 0 && tags === undefined) {
+          return errorResult(
+            'Nothing to update: pass at least one metadata field or tags.'
+          );
+        }
+
+        const safeId = assertPathSegment(library_item_id, 'library_item_id');
+        const payload: Record<string, unknown> = {
+          ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
+          ...(tags !== undefined ? { tags } : {}),
+        };
+        const response = asRecord(
+          await api.patch(`/api/items/${safeId}/media`, payload)
+        );
+        const item = response.libraryItem ?? response;
+        return untrustedJsonResult(
+          compactLibraryItem(item, { includeDescription: true })
+        );
+      })
+  );
+
+  server.registerTool(
+    'update_item_cover',
+    {
+      title: 'Update item cover',
+      description:
+        'Downloads a cover image from an HTTP/HTTPS URL and assigns it to ' +
+        'the library item, replacing any existing cover.',
+      inputSchema: z.object({
+        library_item_id: libraryItemIdParam,
+        url: z
+          .string()
+          .min(1)
+          .max(2000)
+          .describe('HTTP/HTTPS URL of the cover image'),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      outputSchema: marked(),
+    },
+    async ({ library_item_id, url }) =>
+      run(async () => {
+        let parsed: URL;
+        try {
+          parsed = new URL(url);
+        } catch {
+          return errorResult('Invalid cover URL.');
+        }
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          return errorResult('Cover URL must use http or https.');
+        }
+        const safeId = assertPathSegment(library_item_id, 'library_item_id');
+        const data = await api.post(`/api/items/${safeId}/cover`, { url });
+        return untrustedJsonResult(asRecord(data));
+      })
+  );
+
+  server.registerTool(
+    'match_library_item',
+    {
+      title: 'Match library item',
+      description:
+        'Automatically matches a library item against an external metadata ' +
+        'provider (such as Audible or Google Books) and updates its metadata ' +
+        'and cover.',
+      inputSchema: z.object({
+        library_item_id: libraryItemIdParam,
+        provider: z
+          .string()
+          .min(1)
+          .max(64)
+          .optional()
+          .describe(
+            'Metadata provider (e.g. audible, google, openlibrary), default audible'
+          ),
+        title: z
+          .string()
+          .min(1)
+          .max(MAX_QUERY_LENGTH)
+          .optional()
+          .describe('Override title for matching'),
+        author: z
+          .string()
+          .min(1)
+          .max(MAX_QUERY_LENGTH)
+          .optional()
+          .describe('Override author for matching'),
+        override_defaults: z
+          .boolean()
+          .optional()
+          .describe(
+            'Overwrite existing non-empty metadata fields, default false'
+          ),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      outputSchema: marked(),
+    },
+    async ({ library_item_id, provider, title, author, override_defaults }) =>
+      run(async () => {
+        const safeId = assertPathSegment(library_item_id, 'library_item_id');
+        const data = await api.post(`/api/items/${safeId}/match`, {
+          provider: provider ?? 'audible',
+          ...(title !== undefined ? { title } : {}),
+          ...(author !== undefined ? { author } : {}),
+          ...(override_defaults !== undefined
+            ? { overrideDefaults: override_defaults }
+            : {}),
+        });
+        return untrustedJsonResult(asRecord(data));
+      })
+  );
+
+  server.registerTool(
+    'delete_library_item',
+    {
+      title: 'Delete library item',
+      description:
+        'Deletes a library item record from the Audiobookshelf database ' +
+        '(files on disk are not deleted). Asks a person first; where the ' +
+        'client cannot show a dialog, call once to receive a token and again ' +
+        'with it. Requires an Audiobookshelf account with delete permission.',
+      inputSchema: z.object({
+        library_item_id: libraryItemIdParam,
+        confirm_token: confirmTokenParam,
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      outputSchema: plain({ deleted_library_item_id: z.string() }),
+    },
+    async ({ library_item_id, confirm_token }, mcp) =>
+      run(async () => {
+        const safeId = assertPathSegment(library_item_id, 'library_item_id');
+        const outcome = await approval.requestApproval(
+          server,
+          mcp,
+          confirmations,
+          {
+            what: `delete library item ${safeId} from database`,
+            consequence:
+              'The library item record, its metadata, and its listening ' +
+              'progress are removed from Audiobookshelf (files on disk are ' +
+              'not deleted).',
+            resourceKey: setResourceKey('delete_library_item', [safeId]),
+            token: confirm_token,
+            toolName: 'delete_library_item',
+            hint: 'Tick to go ahead, leave it to cancel.',
+          }
+        );
+        if (outcome.decision === 'rejected') return errorResult(outcome.reason);
+        if (outcome.decision === 'declined') {
+          return errorResult(
+            'The user declined. delete_library_item did nothing.'
+          );
+        }
+        if (outcome.decision === 'pending') return outcome.result;
+
+        await api.delete(`/api/items/${safeId}`, { text: true });
+        return jsonResult({ deleted_library_item_id: safeId });
       })
   );
 }
