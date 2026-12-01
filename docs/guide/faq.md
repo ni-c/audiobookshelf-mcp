@@ -101,7 +101,7 @@ left out and why.
 
 ## Which tools change something?
 
-15 of the 44. Every tool declares all four MCP annotations — `readOnlyHint`,
+20 of the 50. Every tool declares all four MCP annotations — `readOnlyHint`,
 `destructiveHint`, `idempotentHint`, `openWorldHint` — so a client that shows
 them can tell before it calls. The [tools reference](/reference/tools) labels
 every one, and `AUDIOBOOKSHELF_READ_ONLY=true` removes all writes.

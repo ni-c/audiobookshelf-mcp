@@ -33,7 +33,7 @@
         },
         {
           "name": "AUDIOBOOKSHELF_READ_ONLY",
-          "description": "Set to true to register only the 29 read tools and no write tools",
+          "description": "Set to true to register only the 30 read tools and no write tools",
           "isRequired": false,
           "format": "boolean"
         },
@@ -79,7 +79,7 @@
         },
         {
           "name": "AUDIOBOOKSHELF_READ_ONLY",
-          "description": "Set to true to register only the 29 read tools and no write tools",
+          "description": "Set to true to register only the 30 read tools and no write tools",
           "isRequired": false,
           "format": "boolean"
         },

@@ -99,9 +99,10 @@ unfinished ones in a playlist called Backlog"*.
 ## What it does not do
 
 By design: no user management, no server settings, no backups, no cache purging,
-no filesystem browsing, no library or item deletion, no metadata rewriting, no
-file uploads — even when the API key would permit them. See
-[Security](/guide/security).
+no filesystem browsing, no library deletion, no uploads from the local disk — even
+when the API key would permit them. Item metadata can be rewritten and item
+records deleted, after asking a person; both are write tools that read-only mode
+leaves out. See [Security](/guide/security).
 
 ## Running it elsewhere
 

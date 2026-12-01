@@ -78,7 +78,8 @@ export const ALL_TOOLS: readonly string[] = [...READ_TOOLS, ...WRITE_TOOLS];
 /**
  * What `AUDIOBOOKSHELF_ALLOW_TOOLS=essential` selects: find, inspect, resume.
  *
- * 8 of 44. Left out on purpose: the collection, playlist and bookmark CRUD, and every statistics tool —
+ * 8 of 50. Left out on purpose: the collection, playlist and bookmark CRUD, the library
+ * maintenance tools, and every statistics tool —
  * organisational and retrospective rather than operational.
  */
 export const ESSENTIAL_TOOLS: readonly string[] = [
