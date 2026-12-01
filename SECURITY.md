@@ -54,8 +54,15 @@ it.
 ## What this server deliberately cannot do
 
 No user management, no server settings, no backups, no cache purging, no filesystem
-browsing, no library or item deletion, no metadata rewriting, no file uploads — even
-when the API key would permit them.
+browsing, no library deletion, no uploads from the local disk — even when the API
+key would permit them.
+
+Item metadata can be rewritten (`update_item_media`, `match_library_item`,
+`update_item_cover`) and item records deleted (`delete_library_item`, after asking a
+person; the files stay on disk). `update_item_cover` makes Audiobookshelf download
+a URL; loopback and link-local targets are refused before the request, and the
+parsed URL is what gets sent. All of these are write tools, so
+`AUDIOBOOKSHELF_READ_ONLY=true` and `AUDIOBOOKSHELF_DENY_TOOLS` remove them.
 
 ## What the confirmation proves
 

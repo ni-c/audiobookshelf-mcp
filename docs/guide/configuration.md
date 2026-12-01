@@ -7,7 +7,7 @@ and no command-line flag.
 | ----------------------------- | -------- | ------- | ------------------------------------------------------------- |
 | `AUDIOBOOKSHELF_URL`          | yes      | —       | Base URL of the instance, e.g. `https://abs.example.com`      |
 | `AUDIOBOOKSHELF_API_KEY`      | yes      | —       | API key, sent as `Authorization: Bearer …`                    |
-| `AUDIOBOOKSHELF_READ_ONLY`    | no       | `false` | `true` registers only the 29 read tools                       |
+| `AUDIOBOOKSHELF_READ_ONLY`    | no       | `false` | `true` registers only the 30 read tools                       |
 | `AUDIOBOOKSHELF_INSECURE_TLS` | no       | `false` | `true` accepts self-signed certificates for this connection   |
 | `ELICITATION`                 | no       | `true`  | `false` replaces the approval dialog with the two-call token   |
 
@@ -64,8 +64,8 @@ the tools.
 
 ## `AUDIOBOOKSHELF_READ_ONLY`
 
-`true` means the 15 write tools are **never registered** — not registered and then
-refused. A client asking for `tools/list` sees 29 tools, and there is no capability
+`true` means the 20 write tools are **never registered** — not registered and then
+refused. A client asking for `tools/list` sees 30 tools, and there is no capability
 advertised that the server would decline to provide.
 
 Use it when you want the library answerable but not editable, which is most of the
@@ -110,10 +110,10 @@ AUDIOBOOKSHELF_ALLOW_TOOLS=search_library,get_library_item,set_media_progress
 AUDIOBOOKSHELF_DENY_TOOLS=delete_*
 ```
 
-Why bother, when all forty-four work: a model chooses the right tool far more
+Why bother, when all fifty work: a model chooses the right tool far more
 reliably from a handful than from a long list, and every tool it can see costs
 context on every single request. If this is the only MCP server in a session,
-forty-four is fine. If it is one of six, it is not.
+fifty is fine. If it is one of six, it is not.
 
 **The syntax.** Comma-separated entries. An entry is either an exact tool name or
 a prefix with a trailing `*` — `list_*` matches every tool whose name starts with

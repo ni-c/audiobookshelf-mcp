@@ -52,7 +52,7 @@ the raw object really is what you want.
 registers those and nothing else, so a write tool is absent from `tools/list`
 rather than refused when it is called.
 
-**The tools that delete or reorder ask a person first**, through MCP
+**The nine tools that take something out ask a person first**, through MCP
 elicitation — a dialog the model cannot answer on its behalf, falling back to a
 single-use token bound to the exact targets where the client cannot show one.
 

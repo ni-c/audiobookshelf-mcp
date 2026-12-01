@@ -6,7 +6,7 @@
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 330" width="800" height="330" role="img" aria-labelledby="arch-title arch-desc">
   <title id="arch-title">audiobookshelf-mcp architecture</title>
-  <desc id="arch-desc">An MCP client talks to audiobookshelf-mcp over stdio. The server exposes 29 read tools and 15 write tools, compacts every response, and calls the Audiobookshelf REST API over HTTPS with a bearer API key. Deleting requires a confirmation token.</desc>
+  <desc id="arch-desc">An MCP client talks to audiobookshelf-mcp over stdio. The server exposes 30 read tools and 20 write tools, compacts every response, and calls the Audiobookshelf REST API over HTTPS with a bearer API key. Deleting requires a confirmation token.</desc>
 
   <style>
     .node { stroke-width: 1.25; }
@@ -51,11 +51,11 @@
   <text class="label-title" x="380" y="52" text-anchor="middle">audiobookshelf-mcp</text>
 
   <rect class="node" x="272" y="70" width="216" height="52" rx="7" />
-  <text x="380" y="90" text-anchor="middle">29 read tools</text>
+  <text x="380" y="90" text-anchor="middle">30 read tools</text>
   <text class="label-muted" x="380" y="109" text-anchor="middle">libraries · items · progress · stats</text>
 
   <rect class="node" x="272" y="134" width="216" height="52" rx="7" />
-  <text x="380" y="154" text-anchor="middle">15 write tools</text>
+  <text x="380" y="154" text-anchor="middle">20 write tools</text>
   <text class="label-muted" x="380" y="173" text-anchor="middle">progress · bookmarks · collections</text>
 
   <rect class="node" x="272" y="198" width="216" height="34" rx="7" />

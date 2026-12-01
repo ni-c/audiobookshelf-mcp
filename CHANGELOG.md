@@ -16,6 +16,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Six tools for looking after the library, contributed by @chrisg672 in #79:
+  `search_books` asks the metadata providers Audiobookshelf knows (Audible,
+  Google Books, OpenLibrary, iTunes and configured custom ones); `scan_library`
+  starts a scan and needs an admin key; `update_item_media` rewrites an item's
+  metadata and tags; `match_library_item` fills them in from a provider, with
+  `override_cover` / `override_details` deciding what gets replaced;
+  `update_item_cover` has Audiobookshelf download a cover from a URL; and
+  `delete_library_item` removes an item record after asking a person — the files
+  stay on disk, and the next scan adds them back as a new item. All but
+  `search_books` are write tools, so read-only mode does not register them.
+- `update_item_cover` refuses loopback and link-local targets — every spelling,
+  and names that resolve there — and sends the parsed URL, so the host that was
+  checked is the host Audiobookshelf fetches. Private LAN addresses stay allowed.
+
 ### Changed
 
 - Require Node.js 24 or newer. CI tests the latest 24 and 26 LTS releases; Node 22 is no longer supported.

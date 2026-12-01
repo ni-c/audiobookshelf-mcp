@@ -595,8 +595,11 @@ export function registerLibraryWriteTools(
     {
       title: 'Scan library',
       description:
-        'Triggers a background library scan to index new, moved or removed ' +
-        'files on disk.',
+        'Starts a background library scan to index new, moved or removed ' +
+        'files on disk. Audiobookshelf answers before the scan runs and says ' +
+        'nothing when a scan of that library is already in progress, so ' +
+        'scan_started means requested, not finished — list the items again ' +
+        'later to see the result. Requires an Audiobookshelf admin account.',
       inputSchema: z.object({
         library_id: libraryIdParam,
         force: z
@@ -620,6 +623,8 @@ export function registerLibraryWriteTools(
     async ({ library_id, force }) =>
       run(async () => {
         const safeId = assertPathSegment(library_id, 'library_id');
+        // Answers `200 text/plain "OK"` before the scan starts. `force` counts
+        // only as the exact string "1".
         await api.post(
           `/api/libraries/${safeId}/scan` +
             query({ force: force === true ? 1 : undefined }),
