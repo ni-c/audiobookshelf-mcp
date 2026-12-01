@@ -28,7 +28,7 @@ Deleted from `process.env` after the configuration is read, so it is not visible
 child processes or in `/proc/<pid>/environ`.
 
 Missing credentials are not fatal: the server starts, completes the handshake and
-lists all 44 tools, and every call then fails with the setup instructions.
+lists all 50 tools, and every call then fails with the setup instructions.
 
 ## `AUDIOBOOKSHELF_READ_ONLY`
 
@@ -36,7 +36,7 @@ lists all 44 tools, and every call then fails with the setup instructions.
 `TRUE` do not, and the difference fails open, with the write tools registered. The
 server logs the active setting at startup.
 
-When enabled, the 15 write tools are never registered; `tools/list` returns 29.
+When enabled, the 20 write tools are never registered; `tools/list` returns 30.
 
 ## `AUDIOBOOKSHELF_INSECURE_TLS`
 
