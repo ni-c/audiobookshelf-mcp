@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { firstInternalAddress } from 'mcp-internal-hosts';
 
 import { DETAIL_DESCRIPTION, DETAIL_LEVELS } from './shape.js';
 
@@ -74,3 +75,54 @@ export const confirmTokenParam = z
   .max(MAX_ID_LENGTH)
   .optional()
   .describe('Token from the first call of this tool');
+
+/** Longest URL accepted for Audiobookshelf to fetch. */
+export const MAX_URL_LENGTH = 2000;
+
+/**
+ * Validates a URL Audiobookshelf will be asked to download, and returns the
+ * form that should be sent.
+ *
+ * `update_item_cover` hands the URL to Audiobookshelf, which fetches it from
+ * its own network. The model choosing it reads titles and descriptions that
+ * are untrusted, so a URL pointing at Audiobookshelf's loopback or at the
+ * link-local range (the cloud metadata service) is refused here. Private LAN
+ * addresses stay allowed: self-hosted setups serve covers from them.
+ * Audiobookshelf has an SSRF filter of its own, but an operator can switch it
+ * off (`DISABLE_SSRF_REQUEST_FILTER`, `SSRF_REQUEST_FILTER_WHITELIST`,
+ * `EXP_PROXY_SUPPORT`), and it does not know which caller is a model.
+ *
+ * The returned string is the parsed URL, not the input: the host of
+ * `http://ok.example.com\@127.0.0.1/` is `ok.example.com` to a URL parser and
+ * `127.0.0.1` to a fetcher that splits at the `@`. Checking one and sending the
+ * other would check nothing.
+ */
+export async function assertFetchableUrl(value: string): Promise<string> {
+  let parsed: URL;
+  try {
+    parsed = new URL(value.trim());
+  } catch {
+    throw new Error(`not a valid URL: ${value.slice(0, 200)}`);
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(
+      `refusing ${parsed.protocol} — only http:// and https:// URLs can be ` +
+        'downloaded. Audiobookshelf fetches the URL itself.'
+    );
+  }
+
+  const internal = await firstInternalAddress(parsed.hostname);
+  if (internal !== null) {
+    const where =
+      internal.address === parsed.hostname.toLowerCase()
+        ? internal.address
+        : `${parsed.hostname} (${internal.address})`;
+    throw new Error(
+      `refusing to point Audiobookshelf at ${where}: that is a ${internal.kind} ` +
+        'address. Audiobookshelf downloads the URL itself, so loopback and ' +
+        'link-local addresses — the server itself and its cloud metadata ' +
+        'service — are not valid cover sources. Use a routable URL.'
+    );
+  }
+  return parsed.toString();
+}

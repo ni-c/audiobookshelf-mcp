@@ -23,6 +23,11 @@
  * one Audiobookshelf it is configured for. The specification's own example
  * draws the line there — a web search is an open world, a library you point at
  * is not.
+ *
+ * Three tools are the exception and say so: `search_books`,
+ * `match_library_item` and `update_item_cover` have Audiobookshelf query
+ * third-party metadata providers or download a URL from the internet, so their
+ * world is open.
  */
 export const READ_ONLY = {
   readOnlyHint: true,

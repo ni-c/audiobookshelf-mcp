@@ -363,13 +363,14 @@ Fetches one playlist with its entries, in order.
 
 **Search external book providers** — read-only
 
-Searches external metadata providers (such as Audible, Google Books, OpenLibrary, iTunes) through Audiobookshelf. Useful for finding verified metadata, ASINs/ISBNs, publication years and cover art URLs.
+Searches external metadata providers (such as Audible, Google Books, OpenLibrary, iTunes) through Audiobookshelf. Useful for finding verified metadata, ASINs/ISBNs, publication years and cover art URLs. The provider answers in one batch without paging; when `numResults` is larger than what came back, narrow the search with `author` or a more specific title.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `title` | string | yes | Book title to search for |
 | `author` | string | no | Optional author name to narrow the search |
-| `provider` | string | no | Metadata provider (e.g. audible, google, openlibrary, itunes), default audible |
+| `provider` | string | no | Metadata provider, default audible: google, itunes, openlibrary, fantlab, audible, audible.ca, audible.uk, audible.au, audible.fr, audible.de, audible.jp, audible.it, audible.in, audible.es, or a custom-… provider configured on the server. Audiobookshelf falls back to google for a name it does not know. |
+| `limit` | integer | no | Number of entries to return, default 10, max 100 |
 
 ## Write tools
 
@@ -561,7 +562,7 @@ Deletes a playlist. The media stays in the library. Asks a person first; where t
 
 **Scan library** — write
 
-Triggers a background library scan to index new, moved or removed files on disk.
+Starts a background library scan to index new, moved or removed files on disk. Audiobookshelf answers before the scan runs and says nothing when a scan of that library is already in progress, so `scan_started` means requested, not finished — list the items again later to see the result. Requires an Audiobookshelf admin account.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -597,32 +598,33 @@ Updates metadata fields (title, subtitle, authors, narrators, series, genres, pu
 
 **Update item cover** — write, destructive
 
-Downloads a cover image from an HTTP/HTTPS URL and assigns it to the library item, replacing any existing cover.
+Has Audiobookshelf download a cover image from an http(s) URL and assign it to the library item, replacing any existing cover. Loopback and link-local addresses are refused, including names that resolve to them; the parsed URL is what Audiobookshelf receives. Requires an Audiobookshelf account with update and upload permission.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `library_item_id` | string | yes | Library item id, as returned by list_library_items or search_library |
-| `url` | string | yes | HTTP/HTTPS URL of the cover image |
+| `url` | string | yes | http(s) URL of the cover image |
 
 ### `match_library_item`
 
 **Match library item** — write, destructive
 
-Automatically matches a library item against an external metadata provider (such as Audible or Google Books) and updates its metadata and cover.
+Matches a library item against an external metadata provider (such as Audible or Google Books) and fills in its metadata and cover. Without `override_cover` and `override_details` only empty fields are filled, unless the server setting "prefer matched metadata" is on; passing either flag replaces that setting for this call, and an omitted flag then counts as false. Podcasts are matched against the iTunes directory whatever the provider. No match is reported as an error, with nothing changed. Requires an Audiobookshelf account with update permission.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `library_item_id` | string | yes | Library item id, as returned by list_library_items or search_library |
-| `provider` | string | no | Metadata provider (e.g. audible, google, openlibrary), default audible |
+| `provider` | string | no | Metadata provider, default audible: google, itunes, openlibrary, fantlab, audible, audible.ca, audible.uk, audible.au, audible.fr, audible.de, audible.jp, audible.it, audible.in, audible.es, or a custom-… provider configured on the server. Audiobookshelf falls back to google for a name it does not know. |
 | `title` | string | no | Override title for matching |
 | `author` | string | no | Override author for matching |
-| `override_defaults` | boolean | no | Overwrite existing non-empty metadata fields, default false |
+| `override_cover` | boolean | no | Replace an existing cover with the matched one |
+| `override_details` | boolean | no | Replace existing non-empty metadata fields |
 
 ### `delete_library_item` 👤
 
 **Delete library item** — write, destructive
 
-Deletes a library item record from the Audiobookshelf database (files on disk are not deleted). Asks a person first; where the client cannot show a dialog, call once to receive a token and again with it. Requires an Audiobookshelf account with delete permission.
+Deletes a library item record from the Audiobookshelf database. Files on disk are not deleted, so the next library scan adds them back as a new item without its progress, playlist entries or collection membership. Asks a person first; where the client cannot show a dialog, call once to receive a token and again with it. Requires an Audiobookshelf account with delete permission.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |

@@ -1,7 +1,8 @@
 # Asking a person
 
-Eight of the 44 tools can take something out of a list somebody curated, or out
-of a listening history nobody can reconstruct. All eight **ask a person first**.
+Nine of the 50 tools can take something out of a list somebody curated, out of
+the library, or out of a listening history nobody can reconstruct. All nine **ask a
+person first**.
 
 Not a `confirm: true` argument the model can set. Not a token the model reads out
 of its own previous result. A dialog, raised through [MCP
@@ -22,6 +23,7 @@ answer comes back, nothing happens.
 | ------------------------------- | ----------------------------------------------------------------------------- |
 | `delete_collection`             | the curated list and its order; the books stay                                |
 | `delete_playlist`               | the playlist; the media stays                                                 |
+| `delete_library_item`           | the item record with its progress and memberships; the files stay on disk     |
 | `delete_media_progress`         | position, finished state and dates — the listening history of an item         |
 | `delete_bookmark`               | the title typed for a position                                                |
 | `remove_books_from_collection`  | membership, and the order it sat in                                           |
@@ -161,7 +163,9 @@ here, on the server side, and no answer means no change. The two are different
 claims — the annotation says what a call _does_, the dialog decides whether it
 _happens_ — which is why a tool can be marked destructive without being guarded.
 `update_collection` is exactly that case: it replaces a name somebody typed, and
-it is not asked about.
+it is not asked about. `update_item_media`, `match_library_item` and
+`update_item_cover` follow the same line: they overwrite metadata and covers, are
+marked destructive, and do not ask.
 
 ## Behind a gateway
 

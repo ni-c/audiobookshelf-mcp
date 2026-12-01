@@ -349,6 +349,23 @@ describe('the fallback path for a client with no dialog', () => {
   });
 });
 
+describe('rewriting item metadata', () => {
+  it('replaces the authors with the names given', async () => {
+    // Audiobookshelf takes authors as `{ name }` objects and drops entries
+    // without a name, so a list of plain strings would leave the book with no
+    // author at all — which a unit test against a stub cannot show.
+    await asking.call('update_item_media', {
+      library_item_id: secondItemId,
+      authors: ['Kathleen Booth', 'Jean Sammet'],
+    });
+    const item = await asking.call('get_library_item', {
+      library_item_id: secondItemId,
+    });
+    expect(item).toContain('Kathleen Booth');
+    expect(item).toContain('Jean Sammet');
+  });
+});
+
 describe('cleaning up', () => {
   it('deletes the rest of what it made', async () => {
     await asking.call('delete_playlist', { playlist_id: playlistId });

@@ -27,10 +27,13 @@ npm run test:integration
 docker compose -f test/integration/compose.yml down -v
 ```
 
-**41 of 44 tools.** The three excused ones carry written reasons: two need a
-podcast library, which needs a real feed to download episodes from, and
+**44 of 50 tools.** The six excused ones carry written reasons: two need a
+podcast library, which needs a real feed to download episodes from;
 `get_series` needs a series, which Audiobookshelf derives from the directory
-layout — adding a series folder would test the fixture rather than the tool.
+layout — adding a series folder would test the fixture rather than the tool; and
+`search_books`, `match_library_item` and `update_item_cover` have Audiobookshelf
+reach metadata providers or download a URL over the internet, which would make
+every run depend on third parties.
 
 The library is a **fixture in the repository**: two audiobooks of near-silence,
 about 24 kB, generated with Python's `wave` module. Audiobookshelf scans a
@@ -65,17 +68,14 @@ AUDIOBOOKSHELF_URL=http://127.0.0.1:13378 AUDIOBOOKSHELF_API_KEY=… \
   npx @modelcontextprotocol/inspector node dist/index.js
 ```
 
-## The tool reference is generated
+## The tool reference is written by hand
 
-`docs/reference/tools.md` is produced from the tools the server actually registers.
-After changing a tool name, description or parameter:
-
-```sh
-npm run build && npm run docs:tools
-```
-
-CI fails if the committed file is stale. The curated summary table in `README.md` is
-hand-written and needs updating separately.
+`docs/reference/tools.md` is prose, not generated output: what an endpoint does
+that a tool's name does not promise is most of its value. After adding, renaming
+or changing a tool, update its section there and the summary table in `README.md`.
+`test/docs.test.ts` fails by name when a tool is missing from the reference, when
+the reference names a tool that does not exist, and when the `essential` preset is
+marked wrongly.
 
 ## Expectations
 

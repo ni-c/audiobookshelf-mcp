@@ -7,8 +7,8 @@ assistant about, and exactly the kind of thing an assistant cannot answer withou
 access to your library.
 
 `audiobookshelf-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io)
-server that gives one to it. It exposes 44 tools over the Audiobookshelf REST API:
-29 that read and 15 that write.
+server that gives one to it. It exposes 50 tools over the Audiobookshelf REST API:
+30 that read and 20 that write.
 
 ## What you can do with it
 
@@ -71,4 +71,4 @@ The practical effect: `get_listening_stats` went from 95 kB to 3.5 kB, and
 
 - [Getting started](/guide/getting-started) — API key, install, first call
 - [Connecting clients](/guide/clients) — Claude Code, Claude Desktop, Codex, Docker
-- [Tools reference](/reference/tools) — all 44, with every parameter
+- [Tools reference](/reference/tools) — all 50, with every parameter

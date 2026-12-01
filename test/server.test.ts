@@ -242,6 +242,7 @@ describe('server', () => {
         'get_server_status',
         'list_libraries',
         'scan_library',
+        'update_item_cover',
       ].toSorted()
     );
   });

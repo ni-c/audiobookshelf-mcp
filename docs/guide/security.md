@@ -15,7 +15,7 @@ user's permissions. Two consequences, and the second is the one people miss:
    top.
 2. **The key is not limited to what this server exposes.** Anyone who obtains it can
    call the whole Audiobookshelf API. For a key issued to an admin account that
-   includes every user's data, the server settings and the backups. The 44 tools
+   includes every user's data, the server settings and the backups. The 50 tools
    here are a subset by choice, not a sandbox.
 
 So: issue the key for the most restricted account that still does what you need,
@@ -24,21 +24,37 @@ and revoke it under **Settings → Users → API Keys** if it leaks.
 ## What this server will not do
 
 Even with an admin key, there is no tool for user management, server settings,
-backups, cache purging, filesystem browsing, library or item deletion, metadata
-rewriting or file uploads. Those endpoints exist in Audiobookshelf; they are simply
-not wired up here. The blast radius of a confused or manipulated model is bounded
-by the tool list, and the tool list is bounded on purpose.
+backups, cache purging, filesystem browsing, library deletion or uploads from the
+local disk. Those endpoints exist in Audiobookshelf; they are simply not wired up
+here. The blast radius of a confused or manipulated model is bounded by the tool
+list, and the tool list is bounded on purpose.
+
+What it can do since the library tools arrived, and what that costs:
+
+- **Rewrite an item's metadata** (`update_item_media`, `match_library_item`,
+  `update_item_cover`). Audiobookshelf keeps no history of it; what was there
+  before is gone unless somebody types it back or matches again. These are
+  marked destructive but do not ask, like renaming a collection.
+- **Start a library scan** (`scan_library`). It needs an admin key and changes
+  nothing a scan of its own would not.
+- **Delete a library item record** (`delete_library_item`), after asking a
+  person. The files stay on disk, and the next scan adds them back as a new item
+  — without the progress, playlist entries and collection membership the old
+  one had.
+
+If none of that is wanted, take the tools away with `AUDIOBOOKSHELF_DENY_TOOLS`,
+or run with `AUDIOBOOKSHELF_READ_ONLY=true`.
 
 ## Read-only mode
 
 `AUDIOBOOKSHELF_READ_ONLY=true` does not register the write tools at all, rather
-than refusing them when called. A client's `tools/list` returns 29 tools. Nothing
+than refusing them when called. A client's `tools/list` returns 30 tools. Nothing
 advertises a capability the server intends to decline.
 
 ## The confirmation, honestly
 
-Eight operations ask a person before they act: `delete_collection`,
-`delete_playlist`, `delete_media_progress` (which erases the listening history of
+Nine operations ask a person before they act: `delete_collection`,
+`delete_playlist`, `delete_library_item`, `delete_media_progress` (which erases the listening history of
 an item — position, finished state and dates), `delete_bookmark`,
 `remove_books_from_collection`, `remove_items_from_playlist`, and
 `update_collection` / `update_playlist` whenever they are given a replacement
@@ -112,6 +128,28 @@ And confirmation prompts quote **ids and counts only** — never a title, name o
 description.
 That text is read by a model at the moment it is deciding whether to delete
 something; user-controlled strings do not belong in it.
+
+## URLs that Audiobookshelf fetches
+
+`update_item_cover` hands a URL to Audiobookshelf, which downloads it from its own
+network. The model choosing that URL has read descriptions somebody else wrote, so
+the URL is checked here before it leaves:
+
+- only `http:` and `https:`;
+- **no loopback or link-local address** — the Audiobookshelf host itself and the
+  cloud metadata service — classified numerically, in every spelling
+  (`[::ffff:169.254.169.254]`, `localhost.`, `metadata.google.internal`), and for
+  a name, in every address it resolves to;
+- what is sent is the **parsed** URL, so the host that was checked is the host
+  that is fetched.
+
+Private LAN addresses stay allowed; self-hosted setups serve covers from them.
+Two limits: the check resolves the name once, so a name that changes its answer
+between the check and the download (DNS rebinding) is not caught here, and
+redirects are followed by Audiobookshelf, not by this server. Audiobookshelf's own
+SSRF filter covers both — unless it is switched off with
+`DISABLE_SSRF_REQUEST_FILTER`, narrowed with `SSRF_REQUEST_FILTER_WHITELIST`, or
+replaced by `EXP_PROXY_SUPPORT`.
 
 ## Transport
 

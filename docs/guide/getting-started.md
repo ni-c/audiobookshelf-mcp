@@ -71,7 +71,7 @@ you the server version.
 ## It starts even when it is misconfigured
 
 Run it with no configuration at all and it still completes the MCP handshake and
-lists all 44 tools; every call then fails with the setup instructions. That is
+lists all 50 tools; every call then fails with the setup instructions. That is
 deliberate, so registry sandboxes and inspectors can enumerate the tools without
 credentials. It also means "the tools are listed" is **not** proof that the
 connection works — call `get_server_status` for that.
@@ -88,7 +88,7 @@ claude mcp add audiobookshelf \
   -- npx -y audiobookshelf-mcp
 ```
 
-The 15 write tools are then not registered at all, so there is nothing to refuse
+The 20 write tools are then not registered at all, so there is nothing to refuse
 and nothing to talk into misbehaving.
 
 ## Next

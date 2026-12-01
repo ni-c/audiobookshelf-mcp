@@ -129,11 +129,12 @@ export interface RequestOptions {
   /**
    * Accept a body that is not JSON.
    *
-   * Only for the five routes that are known to answer `200 text/plain "OK"`
-   * rather than a document — verified against 2.29.0:
-   * `DELETE /api/collections/{id}`, `DELETE /api/playlists/{id}`,
-   * `PATCH /api/me/progress/{id}`, `DELETE /api/me/progress/{id}` and
-   * `DELETE /api/me/item/{id}/bookmark/{time}`. Every one of them is a mutation
+   * Only for the seven routes that are known to answer `200 text/plain "OK"`
+   * rather than a document — verified against 2.29.0, the last two against
+   * 2.38.0: `DELETE /api/collections/{id}`, `DELETE /api/playlists/{id}`,
+   * `PATCH /api/me/progress/{id}`, `DELETE /api/me/progress/{id}`,
+   * `DELETE /api/me/item/{id}/bookmark/{time}`, `DELETE /api/items/{id}` and
+   * `POST /api/libraries/{id}/scan`. Every one of them is a mutation
    * whose caller ignores the value, so the honest thing is to say so at the
    * call site rather than to weaken the check for everything.
    */
